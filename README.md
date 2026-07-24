@@ -45,7 +45,8 @@ base URL. (You optionally also get a read-only *skills gateway* token to browse 
 
 1. **Live data → the `fleet` skill.** Ask a real question and the agent calls the deployed fleet agent
    with your key; BigQuery/HubSpot/etc. run server-side and the answer comes back. No company
-   credentials ever live on your laptop.
+   credentials ever live on your laptop. How the local agent and the deployed fleet agent communicate
+   is defined in [`PROTOCOL.md`](PROTOCOL.md) (the Fleet Cockpit Protocol).
 2. **Personal skills → `.claude/skills/`.** Yours alone, local, hot-reloaded. They win over central
    skills on a name clash.
 3. **Central skills → the read-only gateway** (optional). The shared playbooks, fetched on request,
