@@ -28,11 +28,22 @@ fi
 : "${FLEET_API_KEY:?FLEET_API_KEY is not set — run ./setup.sh}"
 command -v python3 >/dev/null 2>&1 || { echo "python3 is required (for safe JSON encoding)." >&2; exit 3; }
 
+# Fleet Cockpit Protocol v1 preamble (see PROTOCOL.md). Prepended to the message on the
+# FIRST turn of a conversation only (no session id yet), so the deployed agent knows it's
+# being called one-shot by a local cockpit rather than by a human in Slack. Sent once per
+# session — follow-ups (with a session id) stay clean. Disable with FLEET_PROTOCOL=0.
+FLEET_PROTOCOL="${FLEET_PROTOCOL:-1}"
+PROTOCOL_PREAMBLE='[Fleet Cockpit Protocol v1] You are being queried programmatically, one-shot, by a teammate'"'"'s local Claude Code cockpit — not by a human in Slack. There is no interactive turn inside this call. Answer concisely and factually, and cite the exact table/metric/object you used. If a term is ambiguous, pick the most reasonable interpretation, state that assumption explicitly, and answer anyway — do NOT ask a clarifying question. Only if you truly cannot proceed, reply with a single line starting "NEED:" naming exactly what is missing. If there is no data, say so plainly; never invent numbers. --- Request:'
+
 # Build the JSON body safely (handles quotes/newlines in the message).
-PAYLOAD="$(MSG="$MSG" SESSION="$SESSION" python3 - <<'PY'
+PAYLOAD="$(MSG="$MSG" SESSION="$SESSION" FLEET_PROTOCOL="$FLEET_PROTOCOL" PREAMBLE="$PROTOCOL_PREAMBLE" python3 - <<'PY'
 import json, os
-body = {"message": os.environ["MSG"]}
+msg = os.environ["MSG"]
 sid = os.environ.get("SESSION", "").strip()
+# Inject the protocol preamble only on the first turn (no session id) and only when enabled.
+if not sid and os.environ.get("FLEET_PROTOCOL", "1") != "0":
+    msg = os.environ["PREAMBLE"] + "\n\n" + msg
+body = {"message": msg}
 if sid:
     body["session_id"] = sid
 print(json.dumps(body))
@@ -69,9 +80,14 @@ try:
     d = json.load(sys.stdin)
 except Exception:
     sys.stderr.write("Could not parse agent response as JSON.\n"); sys.exit(1)
-sys.stdout.write(d.get("response", ""))
+resp = d.get("response", "") or ""
+sys.stdout.write(resp)
 sys.stdout.write("\n")
 sys.stderr.write("FLEET_SESSION_ID=%s\n" % (d.get("session_id", "") or ""))
 if d.get("pod_used"):
     sys.stderr.write("pod_used=%s\n" % d["pod_used"])
+# Application-level signal: the call succeeded (HTTP 200) but the agent returned no answer.
+# The cockpit should report "no data" rather than invent one (see PROTOCOL.md).
+if not resp.strip():
+    sys.stderr.write("EMPTY_RESPONSE\n")
 '
