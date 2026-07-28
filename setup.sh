@@ -23,31 +23,31 @@ warn() { printf '\033[1;33m! %s\033[0m\n' "$*"; }
 # --- pod -------------------------------------------------------------------
 POD="${POD:-}"
 if [ -z "$POD" ]; then
-  echo "Which pod is this local agent? (dwight | jim | toby | ryan | pam)"
+  echo "Which pod is this local agent? (dwight | jim | toby | ryan | pam | kelly)"
   read -r -p "Pod [dwight]: " POD || true
   POD="${POD:-dwight}"
 fi
 POD="$(printf '%s' "$POD" | tr '[:upper:]' '[:lower:]')"
 # Default deployed base URL per pod. These are DEPLOYMENT-SPECIFIC — the value
 # shown to the admin in the agent's "HTTP & API" tab is authoritative. Edit the
-# placeholders below if your URLs differ, or just paste the right URL when prompted.
+# placeholders below if your URLs differ, or override at run time with
+# AGENT_BASE_URL=https://… ./setup.sh
 case "$POD" in
   dwight) POD_TITLE="Analytics & Data"; POD_DOMAIN="BigQuery / Amplitude / Tableau / GA4 analytics"; POD_URL_DEFAULT="https://dwight-schrute.up.railway.app/agents/dwight" ;;
   jim)    POD_TITLE="HubSpot CRM & RevOps"; POD_DOMAIN="HubSpot CRM architecture and revenue operations"; POD_URL_DEFAULT="https://jim-halpert.up.railway.app/agents/jim" ;;
   toby)   POD_TITLE="HR & People Ops"; POD_DOMAIN="HR and people-operations policies"; POD_URL_DEFAULT="https://toby-flenderson.up.railway.app/agents/toby" ;;
   ryan)   POD_TITLE="Marketing"; POD_DOMAIN="marketing copy, messaging and content validation"; POD_URL_DEFAULT="https://ryan-howard.up.railway.app/agents/ryan" ;;
   pam)    POD_TITLE="General"; POD_DOMAIN="general-purpose, cross-functional requests"; POD_URL_DEFAULT="https://pam-beesly.up.railway.app/agents/pam" ;;
-  *) echo "Unknown pod '$POD'. Choose: dwight | jim | toby | ryan | pam"; exit 1 ;;
+  kelly)  POD_TITLE="Customer Support & Success"; POD_DOMAIN="customer support, CSAT and success operations"; POD_URL_DEFAULT="https://kelly-kapoor.up.railway.app/agents/kelly" ;;
+  *) echo "Unknown pod '$POD'. Choose: dwight | jim | toby | ryan | pam | kelly"; exit 1 ;;
 esac
 ok "Pod: $POD ($POD_TITLE)"
 
 # --- agent base URL --------------------------------------------------------
-# Where the deployed agent lives. The /query path is appended automatically.
-if [ -z "${AGENT_BASE_URL:-}" ]; then
-  echo "Deployed agent base URL (from the admin 'HTTP & API' tab; '/query' is added automatically)."
-  read -r -p "Agent base URL [$POD_URL_DEFAULT]: " AGENT_BASE_URL || true
-  AGENT_BASE_URL="${AGENT_BASE_URL:-$POD_URL_DEFAULT}"
-fi
+# Derived from the pod — not prompted. The /query path is appended automatically.
+# To point at a different deployment, pass it in:  AGENT_BASE_URL=https://… ./setup.sh
+# (or edit AGENT_BASE_URL in .env afterwards and re-run).
+AGENT_BASE_URL="${AGENT_BASE_URL:-$POD_URL_DEFAULT}"
 AGENT_BASE_URL="${AGENT_BASE_URL%/}"
 ok "Agent base URL: $AGENT_BASE_URL"
 
@@ -63,12 +63,16 @@ if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
   read -r -p "Anthropic API key (blank = use a Claude subscription via 'claude' login): " ANTHROPIC_API_KEY || true
 fi
 
-# Central Skills Gateway key (optional — only for browsing the shared catalog read-only).
+# Central Skills Gateway key — OPT-IN, not prompted. It only lets this LOCAL agent
+# read the shared playbooks; the live `fleet` agent already uses them server-side.
+# To enable:  SAASLABS_SKILLS_API_KEY=<token> ./setup.sh   (or set it in .env and re-run)
 GATEWAY_VALUE="${SAASLABS_SKILLS_API_KEY:-}"
-if [ -z "$GATEWAY_VALUE" ] || [ "$GATEWAY_VALUE" = "Bearer" ]; then
-  read -r -p "Central skills gateway token (optional, Enter to skip): " RAW_KEY || true
-  [ -n "${RAW_KEY:-}" ] && GATEWAY_VALUE="Bearer ${RAW_KEY}" || GATEWAY_VALUE=""
-fi
+# Accept a bare token or an already-prefixed one — normalize to "Bearer <token>".
+[ "$GATEWAY_VALUE" = "Bearer" ] && GATEWAY_VALUE=""
+case "$GATEWAY_VALUE" in
+  ""|"Bearer "*) : ;;
+  *) GATEWAY_VALUE="Bearer ${GATEWAY_VALUE}" ;;
+esac
 
 # --- write .env ------------------------------------------------------------
 # Values are quoted so spaces (e.g. "Bearer <token>") survive `. ./.env` sourcing.
@@ -90,7 +94,7 @@ if [ -n "$GATEWAY_VALUE" ]; then
   ok "Wrote .mcp.json (central skills gateway, read-only)"
 else
   rm -f .mcp.json
-  warn "No gateway token — skipped .mcp.json (central-skill browsing disabled; the live 'fleet' agent still works)."
+  say "Central-skill browsing off (optional). To enable: SAASLABS_SKILLS_API_KEY=<token> ./setup.sh"
 fi
 
 # --- render CLAUDE.md from template + pod persona --------------------------
@@ -128,9 +132,9 @@ if command -v curl >/dev/null 2>&1; then
   case "$CODE" in
     401|400|422) ok "Agent endpoint reachable ($AGENT_BASE_URL → HTTP $CODE)" ;;
     200) ok "Agent endpoint reachable (HTTP 200)" ;;
-    000) warn "Could not reach $AGENT_BASE_URL — check the URL / network / VPN." ;;
-    404) warn "Got 404 from $AGENT_BASE_URL/query — double-check the base URL (admin 'HTTP & API' tab)." ;;
-    *)   warn "Agent endpoint returned HTTP $CODE — verify the base URL and your key." ;;
+    000) warn "Could not reach $AGENT_BASE_URL — check your network / VPN. If the URL itself is wrong, re-run as: AGENT_BASE_URL=<url> ./setup.sh" ;;
+    404) warn "Got 404 from $AGENT_BASE_URL/query — this pod's URL may have moved. Get the current one from the admin 'HTTP & API' tab, then re-run as: AGENT_BASE_URL=<url> ./setup.sh" ;;
+    *)   warn "Agent endpoint returned HTTP $CODE — verify your key. To override the URL: AGENT_BASE_URL=<url> ./setup.sh" ;;
   esac
   if [ -n "$GATEWAY_VALUE" ]; then
     curl -fsS --max-time 10 "$GATEWAY_HEALTH" >/dev/null 2>&1 && ok "Skills gateway reachable" || warn "Could not reach the skills gateway health endpoint (non-fatal)."

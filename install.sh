@@ -96,7 +96,7 @@ ok "Kit ready at $AIFL_TARGET"
 # --- run setup (interactive: pod + keys + URL) -----------------------------
 chmod +x "$AIFL_TARGET/setup.sh" "$AIFL_TARGET/new-skill.sh" "$AIFL_TARGET/fleet-query.sh" 2>/dev/null || true
 say ""
-say "Running setup (it will ask for your pod, your personal API key, and the agent URL)..."
+say "Running setup (it will ask for your pod and your personal API key)..."
 say ""
 ( cd "$AIFL_TARGET" && ./setup.sh )
 
