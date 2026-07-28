@@ -41,7 +41,7 @@ follow-up in the same investigation, stay in the same chat/task — the connecto
 
 ## Which pod?
 
-Each pod (Dwight / Jim / Toby / Ryan / Pam) is a **separate connector URL**, just as each pod has its
+Each pod (Dwight / Jim / Toby / Ryan / Pam / Kelly) is a **separate connector URL**, just as each pod has its
 own agent URL in the Claude Code kit. Connect the pod(s) you need; your admin lists the URLs.
 
 ## Troubleshooting
