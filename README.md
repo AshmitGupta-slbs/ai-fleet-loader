@@ -1,6 +1,6 @@
 # Run a fleet agent locally — with full data access and your own skills
 
-Use one of the fleet agents (**Dwight, Jim, Toby, Ryan, Pam**) **on your own machine** through
+Use one of the fleet agents (**Dwight, Jim, Toby, Ryan, Pam, Kelly**) **on your own machine** through
 **Claude Code**. Your **personal API key** gives you the *real* agent — live BigQuery, HubSpot, and
 every other fleet tool, run securely server-side — and you can add your **own custom skills** locally,
 in seconds, without ever touching the shared library.
@@ -14,8 +14,9 @@ curl -fsSL https://raw.githubusercontent.com/AshmitGupta-slbs/ai-fleet-loader/ma
 ```
 
 That installs the prerequisites (Node + Claude Code), downloads this kit into `ai-fleet-loader/` **in your
-current directory**, and runs setup — which asks for your **pod**, your **personal API key**, and your
-**agent URL**. Then:
+current directory**, and runs setup — three questions: your **pod**, your **personal API key**, and
+optionally an **Anthropic key** (blank if you have a Claude Pro/Max subscription). Your agent's URL is
+derived from the pod. Then:
 
 ```bash
 cd ai-fleet-loader && claude
@@ -26,8 +27,15 @@ cd ai-fleet-loader && claude
 > Already have the kit cloned? Just run `./setup.sh` inside it, then `claude`.
 
 **Where do the keys come from?** Ask your fleet admin. In the agent's admin panel,
-**People & Keys → "New key"** issues *your* personal key; the **"HTTP & API"** tab shows your agent's
-base URL. (You optionally also get a read-only *skills gateway* token to browse the shared catalog.)
+**People & Keys → "New key"** issues *your* personal key.
+
+> Setup picks your agent's URL from your pod. If your deployment differs, the admin **"HTTP & API"**
+> tab has the authoritative value — pass it in with `AGENT_BASE_URL=<url> ./setup.sh`.
+
+> **Optional:** browsing the shared central-skills catalog read-only from your local agent is opt-in and
+> no longer prompted for — the live `fleet` agent already uses those playbooks server-side. If your admin
+> gave you a gateway token: `SAASLABS_SKILLS_API_KEY=<token> ./setup.sh` (the `Bearer ` prefix is added
+> for you). Everything else works without it.
 
 ## How it works — three surfaces
 
@@ -105,11 +113,11 @@ no rewrite.
 | `claude: command not found` | Re-open your terminal, or ensure npm's global bin is on PATH. Re-run `install.sh`. |
 | Live-data questions fail with **401** | Your `FLEET_API_KEY` is wrong/rotated. Ask the admin for a new key (People & Keys → New key) and re-run `./setup.sh`. |
 | **403** on live-data questions | You're not on the agent's allow-list. Ask the admin to add you. |
-| "Could not reach …" / **404** | Check `AGENT_BASE_URL` in `.env` (the admin "HTTP & API" tab has the exact value). |
+| "Could not reach …" / **404** | Your pod's deployment may have moved. Get the current value from the admin "HTTP & API" tab, then re-run `AGENT_BASE_URL=<url> ./setup.sh`. |
 | `python3 is required` | Install Python 3 — the `fleet` helper uses it for safe JSON. |
 | Personal skills not showing | Confirm `.claude/skills/<name>/SKILL.md` exists; a brand-new top-level `.claude/skills` needs a `claude` restart (setup.sh creates it for you). |
 | Switch pods | Re-run `./setup.sh` and pick a different pod (one personal key per pod). |
-| Central skills (gateway) errors | `npx mcp-remote` needs Node; the `SAASLABS_SKILLS_API_KEY` value must start with `Bearer `. This is optional — the live `fleet` agent works without it. |
+| Central skills (gateway) errors | `npx mcp-remote` needs Node. Enable with `SAASLABS_SKILLS_API_KEY=<token> ./setup.sh` — a bare token is fine, the `Bearer ` prefix is added for you. Optional; the live `fleet` agent works without it. |
 
 ## Safety
 

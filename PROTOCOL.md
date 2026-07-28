@@ -1,7 +1,7 @@
 # Fleet Cockpit Communication Protocol — v1
 
 How the **local Claude Code agent** (the "cockpit") and a **deployed fleet agent**
-(Dwight / Jim / Toby / Ryan / Pam) talk to each other over `POST /query`.
+(Dwight / Jim / Toby / Ryan / Pam / Kelly) talk to each other over `POST /query`.
 
 This is a **client-side** contract: it changes only how the cockpit *phrases* requests and
 *interprets* replies. The deployed agent is unchanged — server-side enforcement of this
