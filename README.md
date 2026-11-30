@@ -45,6 +45,7 @@ cd ai-fleet-loader && claude
     fleet/          → bundled: bridge to the LIVE agent (real data) via your key
     new-skill/      → bundled: "create a skill that…" writes a new skill for you
     hello-local/    → sample local-machine skill
+    kremlin-wall/   → bundled: always-on ingestion defense (see the Security section in CLAUDE.md)
   .env              your keys + agent URL (never commit this)
   CLAUDE.md         your pod's persona + the rules the agent follows
   fleet-query.sh    the helper the `fleet` skill calls (POST /query with your key)
@@ -59,6 +60,12 @@ cd ai-fleet-loader && claude
    skills on a name clash.
 3. **Central skills → the read-only gateway** (optional). The shared playbooks, fetched on request,
    never modifiable from here.
+
+## Prefer Cowork / Desktop / web (no terminal)?
+
+This kit is for **Claude Code**. To reach the fleet from **Claude Cowork**, Claude Desktop, claude.ai,
+or mobile instead, use the **remote MCP connector** — same real data and same per-user access, no local
+setup. See **[COWORK.md](COWORK.md)** (admin/deploy details live in `MCP.md` in the agent-service repo).
 
 ## Try it
 
