@@ -60,6 +60,12 @@ cd ai-fleet-loader && claude
 3. **Central skills → the read-only gateway** (optional). The shared playbooks, fetched on request,
    never modifiable from here.
 
+## Prefer Cowork / Desktop / web (no terminal)?
+
+This kit is for **Claude Code**. To reach the fleet from **Claude Cowork**, Claude Desktop, claude.ai,
+or mobile instead, use the **remote MCP connector** — same real data and same per-user access, no local
+setup. See **[COWORK.md](COWORK.md)** (admin/deploy details live in `MCP.md` in the agent-service repo).
+
 ## Try it
 
 In `claude`, ask:
